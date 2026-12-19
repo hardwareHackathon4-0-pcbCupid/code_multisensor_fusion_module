@@ -1,0 +1,59 @@
+# ==========================================
+# ESP32 / Arduino build artifacts
+# ==========================================
+
+# Compiled build directory
+esp_side/build/
+
+# Arduino compiled binaries
+*.bin
+*.elf
+*.map
+
+# ESP32 build configuration and generated files
+sdkconfig
+build.options.json
+flash_args
+
+# Generated partition files
+partitions.csv
+
+# ==========================================
+# IDE and editor files
+# ==========================================
+
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ==========================================
+# Logs and temporary files
+# ==========================================
+
+*.log
+*.tmp
+*.bak
+
+# ==========================================
+# Secrets and personal configuration
+# ==========================================
+
+.env
+.env.*
+!.env.example
+
+# Private credentials / keys
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local configuration containing personal information
+secrets.h
+credentials.h
+private_config.h
+
+esp_side/data/wifi.json

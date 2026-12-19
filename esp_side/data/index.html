@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Glyph-S3 Solar & Laser</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    .row { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    button { padding: 0.7rem 1.2rem; font-size: 1rem; cursor: pointer; }
+    canvas { width: 100%; height: 220px; border: 1px solid #ccc; }
+  </style>
+</head>
+<body>
+  <h1>Solar Telemetry</h1>
+  <div class="row">
+    <div><strong>Vs1:</strong> <span id="volts">--</span> V (<span id="raw">--</span>)</div>
+    <div><strong>Uptime:</strong> <span id="uptime">--</span> s</div>
+  </div>
+
+  <div class="row">
+    <button id="btnL1">Laser 1 (l1): OFF</button>
+    <button id="btnL2">Laser 2 (l2): OFF</button>
+  </div>
+
+  <canvas id="chart" width="720" height="220"></canvas>
+
+  <script>
+    const history = [];
+    const MAX_POINTS = 120;
+    let state = { l1: false, l2: false };
+
+    const canvas = document.getElementById('chart');
+    const ctx = canvas.getContext('2d');
+
+    async function setLaser(ch, value) {
+      const res = await fetch('/api/laser', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [ch]: value })
+      });
+      if (res.ok) render(await res.json());
+    }
+
+    document.getElementById('btnL1').onclick = () => setLaser('l1', !state.l1);
+    document.getElementById('btnL2').onclick = () => setLaser('l2', !state.l2);
+
+    function drawChart() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (history.length < 2) return;
+      ctx.beginPath();
+      history.forEach((v, i) => {
+        const x = (i / (MAX_POINTS - 1)) * canvas.width;
+        const y = canvas.height - Math.min(1, Math.max(0, v / 3.3)) * canvas.height;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function render(data) {
+      state = { l1: !!data.l1, l2: !!data.l2 };
+      document.getElementById('volts').textContent = data.volts.toFixed(3);
+      document.getElementById('raw').textContent = data.raw;
+      document.getElementById('uptime').textContent = (data.uptime_ms / 1000).toFixed(1);
+      document.getElementById('btnL1').textContent = `Laser 1 (l1): ${state.l1 ? 'ON' : 'OFF'}`;
+      document.getElementById('btnL2').textContent = `Laser 2 (l2): ${state.l2 ? 'ON' : 'OFF'}`;
+      history.push(data.volts);
+      if (history.length > MAX_POINTS) history.shift();
+      drawChart();
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch('/api/telemetry', { cache: 'no-store' });
+        if (res.ok) render(await res.json());
+      } catch (_) {}
+    }
+
+    poll();
+    setInterval(poll, 500);
+  </script>
+</body>
+</html>
